@@ -1,0 +1,160 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: vaakya
+      POSTGRES_PASSWORD: vaakya
+      POSTGRES_DB: vaakya
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaakya"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  chromadb:
+    image: chromadb/chroma:0.5.3
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /chroma/data
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/heartbeat || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://vaakya:vaakya@postgres:5432/vaakya
+      CHROMA_MODE: http
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      LLM_PROVIDER: openrouter
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_TEXT_MODEL: llama-3.1-8b-instant
+      GROQ_VISION_MODEL: meta-llama/llama-4-scout-17b-16e-instruct
+      BGE_MODEL: BAAI/bge-small-en-v1.5
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_PATH: /tmp/vaakya
+      CHROMA_PERSIST_PATH: /tmp/vaakya/chroma
+      APP_ENV: development
+      SECRET_KEY: ${SECRET_KEY}
+      DEV_API_KEY: vaakya-dev-key
+      SEED_ORG_API_KEY: vaakya-demo-key-local
+      FFMPEG_BINARY: ffmpeg
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      TRANSLATION_PROVIDER: deeptranslator
+      TTS_PROVIDER: edge
+      STT_PROVIDER: faster-whisper
+      FASTER_WHISPER_MODEL: base
+      FASTER_WHISPER_DEVICE: cpu
+      FASTER_WHISPER_COMPUTE_TYPE: int8
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      # Uncomment to enable stale-KB email notifications:
+      # SMTP_HOST: smtp.gmail.com
+      # SMTP_PORT: 587
+      # SMTP_USER: you@gmail.com
+      # SMTP_PASSWORD: your-app-password
+      # SMTP_FROM: you@gmail.com
+
+      # Uncomment for R2 storage:
+      # STORAGE_BACKEND: r2
+      # CF_ACCOUNT_ID: ...
+      # CF_R2_ACCESS_KEY: ...
+      # CF_R2_SECRET_KEY: ...
+      # CF_R2_BUCKET: vaakya-media
+      # CF_R2_PUBLIC_URL: https://pub-xxx.r2.dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - vaakya_storage:/tmp/vaakya
+      - whisper_cache:/root/.cache/huggingface
+      - bge_cache:/root/.cache/fastembed
+
+
+  celery_worker:
+    build: ./backend
+    command: celery -A worker.celery_app worker --loglevel=info --concurrency=2
+    environment:
+      DATABASE_URL: postgresql+asyncpg://vaakya:vaakya@postgres:5432/vaakya
+      CHROMA_MODE: http
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      LLM_PROVIDER: openrouter
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_TEXT_MODEL: llama-3.1-8b-instant
+      GROQ_VISION_MODEL: meta-llama/llama-4-scout-17b-16e-instruct
+      BGE_MODEL: BAAI/bge-small-en-v1.5
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_PATH: /tmp/vaakya
+      CHROMA_PERSIST_PATH: /tmp/vaakya/chroma
+      # Uncomment for R2 storage (must match backend settings):
+      # STORAGE_BACKEND: r2
+      # CF_ACCOUNT_ID: ...
+      # CF_R2_ACCESS_KEY: ...
+      # CF_R2_SECRET_KEY: ...
+      # CF_R2_BUCKET: vaakya-media
+      # CF_R2_PUBLIC_URL: https://pub-xxx.r2.dev
+      APP_ENV: development
+      SECRET_KEY: dev-secret-change-in-production
+      DEV_API_KEY: vaakya-dev-key
+      SEED_ORG_API_KEY: vaakya-demo-key-local
+      FFMPEG_BINARY: ffmpeg
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      TRANSLATION_PROVIDER: deeptranslator
+      TTS_PROVIDER: edge
+      STT_PROVIDER: faster-whisper
+      FASTER_WHISPER_MODEL: base
+      FASTER_WHISPER_DEVICE: cpu
+      FASTER_WHISPER_COMPUTE_TYPE: int8
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - vaakya_storage:/tmp/vaakya
+      - whisper_cache:/root/.cache/huggingface
+      - bge_cache:/root/.cache/fastembed
+
+
+volumes:
+  postgres_data:
+  chroma_data:
+  vaakya_storage:
+  whisper_cache:
+  bge_cache:

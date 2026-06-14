@@ -1,0 +1,46 @@
+# ── Secrets — never commit ────────────────────────────────────────────────
+.env
+.env.local
+backend/.env
+*.pem
+*.key
+
+# ── Python ────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.so
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# ── Node / Dashboard ──────────────────────────────────────────────────────
+node_modules/
+dashboard/dist/
+dashboard/.vite/
+*.tsbuildinfo
+
+# ── Local storage / temp files ────────────────────────────────────────────
+/tmp/
+
+# ── OS ────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE ───────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Docs / strategy — kept local ──────────────────────────────────────────
+*.md

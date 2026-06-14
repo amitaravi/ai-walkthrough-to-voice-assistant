@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vaakya Recorder</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      width: 280px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+
+    .header {
+      padding: 14px 16px 12px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+    .header h1 { font-size: 15px; font-weight: 700; color: #38bdf8; }
+    .header p  { font-size: 11px; color: #475569; margin-top: 2px; }
+
+    .body { padding: 14px 16px; }
+
+    label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 5px;
+    }
+
+    select {
+      width: 100%;
+      padding: 7px 9px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 5px;
+      color: #e2e8f0;
+      font-size: 12px;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    select:focus { outline: none; border-color: #38bdf8; }
+
+    /* Record button */
+    .record-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .record-btn.idle       { background: #16a34a; color: #fff; }
+    .record-btn.idle:hover { background: #15803d; }
+    .record-btn.recording  { background: #dc2626; color: #fff; animation: pulse 1.4s ease-in-out infinite; }
+    .record-btn:disabled   { background: #1e293b; color: #475569; cursor: not-allowed; animation: none; }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+
+    /* Status box */
+    .status-box {
+      margin-top: 12px;
+      padding: 9px 11px;
+      background: #1e293b;
+      border-left: 3px solid #334155;
+      border-radius: 0 5px 5px 0;
+      font-size: 12px;
+      min-height: 34px;
+    }
+    .status-box.recording  { border-left-color: #dc2626; }
+    .status-box.uploading  { border-left-color: #d97706; }
+    .status-box.processing { border-left-color: #38bdf8; }
+    .status-box.done       { border-left-color: #16a34a; }
+    .status-box.error      { border-left-color: #dc2626; }
+
+    .status-text { color: #94a3b8; line-height: 1.45; }
+
+    /* Progress bar */
+    .progress-bar { height: 3px; background: #0f172a; border-radius: 2px; margin-top: 7px; overflow: hidden; display: none; }
+    .progress-bar.visible { display: block; }
+    .progress-fill {
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 2px;
+      animation: slide 1.6s ease-in-out infinite;
+    }
+    @keyframes slide { 0%{margin-left:-35%} 100%{margin-left:100%} }
+
+    /* Footer */
+    .footer {
+      padding: 9px 16px;
+      border-top: 1px solid #1e293b;
+      text-align: center;
+    }
+    .footer a { font-size: 11px; color: #334155; text-decoration: none; }
+    .footer a:hover { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Vaakya Recorder</h1>
+    <p>Record walkthroughs → AI knowledge base</p>
+  </div>
+
+  <div class="body">
+    <label for="appSelect">App</label>
+    <select id="appSelect">
+      <option value="">Loading…</option>
+    </select>
+
+    <button id="recordBtn" class="record-btn idle">⏺&nbsp; Start Recording</button>
+
+    <div id="statusBox" class="status-box">
+      <div id="statusText" class="status-text">Ready to record.</div>
+      <div id="progressBar" class="progress-bar">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a href="#" id="optionsLink">⚙&nbsp; Settings</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
